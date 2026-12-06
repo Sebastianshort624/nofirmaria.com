@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Script de Cierre — Linx Legal</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #0b0f14; overflow: hidden;
+    font-family: Georgia, 'Times New Roman', serif; }
+  /* ---- rolling background, full bleed, fully visible ---- */
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  #bgvid { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; }
+  #scrim { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(4,10,16,.42) 0%,
+      rgba(4,10,16,.30) 35%, rgba(4,10,16,.48) 75%, rgba(4,10,16,.72) 100%); }
+  /* ---- words directly on the video, no card ---- */
+  #stage { position: fixed; inset: 0; z-index: 2; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 6vh 7vw 120px; text-align: center; cursor: pointer; }
+  #secname { font-family: Helvetica, Arial, sans-serif; font-size: 13px;
+    letter-spacing: 3px; text-transform: uppercase; color: #fff;
+    opacity: .85; text-shadow: 0 1px 8px rgba(0,0,0,.9); margin-bottom: 18px; }
+  #secname .cdot { display: inline-block; width: 10px; height: 10px;
+    border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  #words { max-width: 1050px; font-size: clamp(24px, 4.2vw, 44px);
+    line-height: 1.45; color: #fff; }
+  #words .w { opacity: .38; transition: opacity .18s, color .18s;
+    text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 26px rgba(0,0,0,.55); }
+  #words .w.on { opacity: 1; font-weight: bold; color: #FBBC05; }
+  #words .w.done { opacity: .92; color: #fff; }
+  #words.title-mode { font-size: clamp(38px, 7.5vw, 84px); font-weight: bold;
+    line-height: 1.15; }
+  #words.title-mode .w { opacity: 1; color: #fff; }
+  #words.break-mode { font-size: clamp(19px, 2.9vw, 30px); font-style: italic; }
+  #words.break-mode .w { opacity: .8; }
+  #notatag { display: none; font-family: Helvetica, Arial, sans-serif;
+    font-size: 12px; letter-spacing: 3px; color: #FBBC05; margin-bottom: 14px;
+    text-shadow: 0 1px 8px rgba(0,0,0,.9); }
+  #listitems { display: none; max-width: 900px; }
+  #listitems div { font-size: clamp(26px, 4.6vw, 50px); color: #fff;
+    font-weight: bold; line-height: 1.5;
+    text-shadow: 0 2px 10px rgba(0,0,0,.95); }
+  #listitems div::before { content: "• "; color: var(--sec, #FBBC05); }
+  #holdhint { display: none; margin-top: 26px;
+    font-family: Helvetica, Arial, sans-serif; font-size: 14px;
+    letter-spacing: 2px; color: #fff; opacity: .85;
+    text-shadow: 0 1px 8px rgba(0,0,0,.9); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  /* ---- controls ---- */
+  #ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(3,8,12,.78), rgba(3,8,12,0)); }
+  #btnrow { display: flex; align-items: center; gap: 10px;
+    justify-content: center; margin-bottom: 8px; }
+  .cbtn { font-family: Helvetica, Arial, sans-serif; font-size: 15px;
+    color: #fff; background: rgba(255,255,255,.14); border: 1px solid
+    rgba(255,255,255,.35); border-radius: 999px; padding: 8px 18px;
+    cursor: pointer; backdrop-filter: blur(4px); }
+  .cbtn:active { background: rgba(255,255,255,.3); }
+  #count { font-family: Helvetica, Arial, sans-serif; font-size: 13px;
+    color: #fff; opacity: .85; min-width: 118px; text-align: center; }
+  /* ---- chapter ruler: one-word labels + Google-color dots ---- */
+  #ruler { position: relative; height: 34px; max-width: 1100px;
+    margin: 0 auto; }
+  .rsec { position: absolute; transform: translateX(-50%);
+    font-family: Helvetica, Arial, sans-serif; font-size: 12.5px;
+    color: #fff; white-space: nowrap; cursor: pointer; opacity: .92;
+    text-shadow: 0 1px 6px rgba(0,0,0,.95); padding: 4px 2px; }
+  .rsec .rdot { display: inline-block; width: 9px; height: 9px;
+    border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .rsec.cur { font-weight: bold; text-decoration: underline; }
+  #progwrap { height: 5px; background: rgba(255,255,255,.25);
+    border-radius: 3px; max-width: 1100px; margin: 2px auto 0;
+    cursor: pointer; }
+  #prog { height: 100%; width: 0%; background: #FBBC05; border-radius: 3px; }
+  /* ---- start overlay ---- */
+  #startov { position: fixed; inset: 0; z-index: 5; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(3,8,12,.45); cursor: pointer; text-align: center;
+    padding: 20px; }
+  #startov h1 { color: #fff; font-size: clamp(30px, 6vw, 58px);
+    text-shadow: 0 2px 14px rgba(0,0,0,.95); margin-bottom: 12px; }
+  #startov p { color: #fff; font-family: Helvetica, Arial, sans-serif;
+    font-size: 17px; opacity: .9; text-shadow: 0 1px 8px rgba(0,0,0,.9); }
+  #startbtn { margin-top: 26px; font-size: 19px; padding: 13px 34px; }
+</style>
+</head>
+<body>
+<div id="bg">
+  <video id="bgvid" autoplay muted loop playsinline preload="auto"
+    poster="img/folk01.jpg" src="img/bg-montage.mp4"></video>
+  <div id="scrim"></div>
+</div>
+
+<div id="stage">
+  <div id="secname"></div>
+  <div id="notatag">NOTA DEL GUIÓN</div>
+  <div id="words"></div>
+  <div id="listitems"></div>
+  <div id="holdhint">TOCA PARA SEGUIR ▸</div>
+</div>
+
+<div id="ctl">
+  <div id="btnrow">
+    <button class="cbtn" id="prevb">◂ Anterior</button>
+    <button class="cbtn" id="playb">⏸ Pausa</button>
+    <span id="count"></span>
+    <button class="cbtn" id="nextb">Siguiente ▸</button>
+  </div>
+  <div id="ruler"></div>
+  <div id="progwrap"><div id="prog"></div></div>
+</div>
+
+<div id="startov">
+  <h1>Script de Cierre</h1>
+  <p>Presentación narrada del guión completo, sección por sección.</p>
+  <button class="cbtn" id="startbtn">▶ Iniciar</button>
+</div>
+
+<audio id="aud" preload="auto"></audio>
+<script src="deck.js"></script>
+<script>
+(function () {
+  var D = window.SCRIPT_DECK, slides = D.slides, secs = D.meta.sections;
+  var aud = document.getElementById('aud');
+  var wordsEl = document.getElementById('words'),
+      secEl = document.getElementById('secname'),
+      listEl = document.getElementById('listitems'),
+      hintEl = document.getElementById('holdhint'),
+      notaEl = document.getElementById('notatag'),
+      countEl = document.getElementById('count'),
+      progEl = document.getElementById('prog'),
+      playb = document.getElementById('playb');
+  var idx = 0, started = false, timer = null, wordSpans = [], sentOf = [];
+
+  var secStart = {}, secSlides = {};
+  slides.forEach(function (s, i) {
+    if (!(s.sec in secStart)) { secStart[s.sec] = i; secSlides[s.sec] = []; }
+    secSlides[s.sec].push(i);
+  });
+  function oneWord(name) {
+    var stop = { 'EL': 1, 'LA': 1, 'LOS': 1, 'LAS': 1, 'DE': 1, 'DEL': 1 };
+    var head = name.split('—')[0].replace(/^\d+\.\s*/, '').trim();
+    var ws = head.split(/[\s\/]+/).filter(Boolean);
+    for (var k = 0; k < ws.length; k++)
+      if (!stop[ws[k].toUpperCase()])
+        return ws[k].charAt(0) + ws[k].slice(1).toLowerCase();
+    return ws[0] || name;
+  }
+  // chapter ruler
+  var ruler = document.getElementById('ruler');
+  secs.forEach(function (sc, k) {
+    var el = document.createElement('span');
+    el.className = 'rsec'; el.dataset.sec = sc.name;
+    el.style.left = (slides.length > 1
+      ? (secStart[sc.name] / (slides.length - 1)) * 100 : 0) + '%';
+    el.innerHTML = '<span class="rdot" style="background:' + sc.color +
+      '"></span>' + oneWord(sc.name);
+    el.title = sc.name;
+    el.addEventListener('click', function (e) {
+      e.stopPropagation(); go(secStart[sc.name]);
+    });
+    ruler.appendChild(el);
+  });
+
+  function esc(t) {
+    return t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  }
+  function render() {
+    var s = slides[idx];
+    var sc = secs.filter(function (x) { return x.name === s.sec; })[0] ||
+             { color: '#FBBC05' };
+    document.documentElement.style.setProperty('--sec', sc.color);
+    secEl.innerHTML = '<span class="cdot" style="background:' + sc.color +
+      '"></span>' + esc(s.sec || '');
+    Array.prototype.forEach.call(ruler.children, function (el) {
+      el.classList.toggle('cur', el.dataset.sec === s.sec);
+    });
+    var within = secSlides[s.sec] ? secSlides[s.sec].indexOf(idx) + 1 : 1;
+    var total = secSlides[s.sec] ? secSlides[s.sec].length : 1;
+    countEl.textContent = within + ' de ' + total;
+    progEl.style.width = (slides.length > 1
+      ? (idx / (slides.length - 1)) * 100 : 100) + '%';
+    wordsEl.className = ''; listEl.style.display = 'none';
+    wordsEl.style.display = ''; notaEl.style.display = 'none';
+    hintEl.style.display = 'none'; wordSpans = []; sentOf = [];
+    if (s.kind === 'title') {
+      wordsEl.className = 'title-mode';
+      wordsEl.innerHTML = '<span class="w on">' + esc(s.title) + '</span>';
+    } else if (s.kind === 'list') {
+      wordsEl.style.display = 'none'; listEl.style.display = '';
+      listEl.innerHTML = s.items.map(function (it) {
+        return '<div>' + esc(it) + '</div>';
+      }).join('');
+      hintEl.style.display = '';
+    } else {
+      if (s.kind === 'break') {
+        wordsEl.className = 'break-mode'; notaEl.style.display = '';
+        hintEl.style.display = '';
+      }
+      var html = '';
+      s.sentences.forEach(function (sent, si) {
+        sent.x.split(/\s+/).filter(Boolean).forEach(function (w) {
+          html += '<span class="w">' + esc(w) + '</span> ';
+          sentOf.push(si);
+        });
+      });
+      wordsEl.innerHTML = html;
+      wordSpans = Array.prototype.slice.call(wordsEl.children);
+    }
+    // audio / timing
+    clearTimeout(timer);
+    aud.pause(); aud.removeAttribute('src'); aud.load();
+    if (s.audio) {
+      aud.src = s.audio;
+      if (started) aud.play().catch(function () {});
+    } else if (s.kind === 'title') {
+      timer = setTimeout(function () { next(); }, 5000);
+    }
+    playb.textContent = '⏸ Pausa';
+  }
+  function light() {
+    var s = slides[idx];
+    if (!s.sentences || !wordSpans.length) return;
+    var t = aud.currentTime || 0, cur = -1, frac = 0;
+    s.sentences.forEach(function (sent, si) {
+      if (sent.s != null && t >= sent.s && t < sent.s + (sent.d || 0)) {
+        cur = si; frac = sent.d ? (t - sent.s) / sent.d : 1;
+      } else if (sent.s != null && t >= sent.s + (sent.d || 0)) {
+        cur = si; frac = 1;
+      }
+    });
+    var seenInCur = 0, totalCur = 0;
+    sentOf.forEach(function (si) { if (si === cur) totalCur++; });
+    wordSpans.forEach(function (sp, wi) {
+      var si = sentOf[wi];
+      sp.className = 'w' + (si < cur ? ' done'
+        : si === cur && seenInCur < Math.ceil(frac * totalCur) ? ' on' : '');
+      if (si === cur) seenInCur++;
+    });
+  }
+  aud.addEventListener('timeupdate', light);
+  aud.addEventListener('ended', function () {
+    wordSpans.forEach(function (sp) { sp.className = 'w done'; });
+    var s = slides[idx];
+    if (s.hold) { hintEl.style.display = ''; return; }
+    next();
+  });
+  function go(i) {
+    idx = Math.max(0, Math.min(slides.length - 1, i)); render();
+  }
+  function next() { if (idx < slides.length - 1) go(idx + 1); }
+  function prev() { if (idx > 0) go(idx - 1); }
+  document.getElementById('nextb').addEventListener('click', function (e) {
+    e.stopPropagation(); next();
+  });
+  document.getElementById('prevb').addEventListener('click', function (e) {
+    e.stopPropagation(); prev();
+  });
+  playb.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (aud.paused) { aud.play().catch(function () {}); playb.textContent = '⏸ Pausa'; }
+    else { aud.pause(); playb.textContent = '▶ Seguir'; }
+  });
+  document.getElementById('stage').addEventListener('click', function (e) {
+    var x = e.clientX / window.innerWidth;
+    if (x > 0.62) next(); else if (x < 0.38) prev();
+  });
+  document.getElementById('progwrap').addEventListener('click', function (e) {
+    var r = this.getBoundingClientRect();
+    go(Math.round(((e.clientX - r.left) / r.width) * (slides.length - 1)));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') prev();
+  });
+  document.getElementById('startov').addEventListener('click', function () {
+    started = true;
+    document.getElementById('startov').style.display = 'none';
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
